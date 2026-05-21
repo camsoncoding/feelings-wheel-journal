@@ -1,0 +1,1085 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#F1F5F9" />
+  <meta name="description" content="Name what you're feeling. A simple feelings wheel & journal." />
+
+  <!-- PWA / iOS -->
+  <link rel="manifest" href="manifest.json" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Feelings" />
+  <link rel="apple-touch-icon" href="icon-apple.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+  <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png" />
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Serif+Display&display=swap" rel="stylesheet" />
+
+  <title>Feelings Wheel</title>
+
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0;
+      font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
+      color: #0F172A;
+      background: linear-gradient(135deg, #F0F4FF 0%, #FAF5FF 50%, #FFF7ED 100%);
+      min-height: 100vh;
+      min-height: 100dvh;
+      -webkit-font-smoothing: antialiased;
+      overscroll-behavior-y: none;
+    }
+    body {
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    /* ── Header ───────────────────────────────────────────── */
+    header {
+      background: rgba(255,255,255,0.85);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(226,232,240,0.8);
+      padding: 13px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: env(safe-area-inset-top);
+      z-index: 10;
+    }
+    .brand-title {
+      font-family: 'DM Serif Display', serif;
+      font-size: 20px;
+      line-height: 1.1;
+    }
+    .brand-sub {
+      font-size: 11px;
+      color: #94A3B8;
+      margin-top: 1px;
+      letter-spacing: 0.02em;
+    }
+    nav { display: flex; gap: 6px; }
+    .tab {
+      padding: 6px 15px;
+      border-radius: 30px;
+      border: none;
+      background: rgba(241,245,249,0.9);
+      color: #64748B;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s, transform 0.1s;
+      font-family: inherit;
+    }
+    .tab:active { transform: scale(0.96); }
+    .tab.active { background: #0F172A; color: white; }
+
+    /* ── Main ─────────────────────────────────────────────── */
+    main { max-width: 560px; margin: 0 auto; padding: 20px 16px 40px; }
+    .hint {
+      text-align: center; margin: 0 0 14px;
+      font-size: 13px; color: #94A3B8;
+    }
+
+    .card {
+      background: rgba(255,255,255,0.92);
+      border-radius: 24px;
+      padding: 18px 14px 14px;
+      box-shadow: 0 4px 24px rgba(15,23,42,0.08), 0 1px 4px rgba(15,23,42,0.04);
+      margin-bottom: 14px;
+    }
+    #wheel {
+      width: 100%; height: auto; display: block;
+      touch-action: manipulation;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+    .seg { cursor: pointer; transition: opacity 0.12s ease, stroke 0.15s ease, stroke-width 0.15s ease; }
+    .seg-text { pointer-events: none; user-select: none; font-family: 'DM Sans', sans-serif; font-weight: 600; }
+
+    .legend {
+      display: flex; justify-content: center; gap: 16px;
+      padding-top: 10px; border-top: 1px solid #F1F5F9;
+    }
+    .legend-item { display: flex; align-items: center; gap: 5px; font-size: 10px; color: #94A3B8; }
+    .legend-pill { width: 22px; height: 6px; border-radius: 3px; opacity: 0.7; }
+
+    /* ── Hover pill (desktop) ─────────────────────────────── */
+    .hover-pill-wrap {
+      text-align: center;
+      height: 0; /* collapses when empty */
+      overflow: visible;
+    }
+    .hover-pill-wrap:not(:empty) {
+      height: auto;
+      margin-bottom: 12px;
+    }
+    .hover-pill {
+      display: inline-block;
+      padding: 5px 16px;
+      border-radius: 30px;
+      color: white;
+      font-size: 13px;
+      font-weight: 600;
+      animation: fadeIn 0.15s ease;
+    }
+
+    /* ── Log panel ────────────────────────────────────────── */
+    .log-panel {
+      background: rgba(255,255,255,0.95);
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 4px 24px rgba(15,23,42,0.09);
+      animation: slideUp 0.22s ease;
+    }
+    .log-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 14px; }
+    .log-label { font-size: 13px; color: #94A3B8; margin-bottom: 2px; }
+    .log-feeling {
+      font-family: 'DM Serif Display', serif;
+      font-size: 22px; line-height: 1.1;
+    }
+    .log-family {
+      margin-top: 4px; font-size: 12px; color: #94A3B8;
+      display: flex; align-items: center; gap: 5px;
+    }
+    .family-dot { width: 8px; height: 8px; border-radius: 50%; }
+    .close-btn {
+      background: #F1F5F9; border: none; cursor: pointer;
+      width: 30px; height: 30px; border-radius: 50%;
+      font-size: 18px; color: #64748B;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+      transition: background 0.15s, transform 0.1s;
+      font-family: inherit;
+    }
+    .close-btn:hover { background: #E2E8F0; }
+    .close-btn:active { transform: scale(0.9); }
+    textarea {
+      width: 100%; padding: 12px 14px;
+      border-radius: 12px; border: 1.5px solid #E2E8F0;
+      font-size: 16px; /* 16px prevents iOS Safari from auto-zooming on focus */
+      color: #1E293B;
+      resize: vertical; outline: none;
+      background: #F8FAFC; line-height: 1.5;
+      font-family: inherit;
+      min-height: 84px;
+      transition: border-color 0.15s;
+    }
+    .save-btn {
+      margin-top: 12px;
+      width: 100%; padding: 12px;
+      border-radius: 12px; border: none;
+      color: white; font-size: 14px; font-weight: 700;
+      cursor: pointer; letter-spacing: 0.02em;
+      font-family: inherit;
+      transition: transform 0.1s;
+    }
+    .save-btn:active { transform: scale(0.98); }
+
+    /* ── Journal ──────────────────────────────────────────── */
+    .journal-head {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 16px;
+    }
+    .journal-title { font-family: 'DM Serif Display', serif; font-size: 22px; }
+    .export-btn {
+      padding: 7px 16px;
+      border-radius: 30px;
+      border: 1.5px solid #E2E8F0;
+      background: rgba(255,255,255,0.9);
+      color: #475569;
+      font-size: 12px; font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      display: inline-flex; align-items: center; gap: 5px;
+      transition: background 0.15s, transform 0.1s;
+    }
+    .export-btn:hover { background: white; }
+    .export-btn:active { transform: scale(0.96); }
+    .empty {
+      text-align: center; padding: 60px 24px;
+      background: rgba(255,255,255,0.85);
+      border-radius: 24px;
+      box-shadow: 0 2px 12px rgba(15,23,42,0.06);
+    }
+    .empty-icon { font-size: 52px; margin-bottom: 16px; }
+    .empty-title { font-family: 'DM Serif Display', serif; font-size: 18px; margin-bottom: 8px; }
+    .empty-sub { font-size: 13px; color: #94A3B8; line-height: 1.5; }
+    .cta-btn {
+      margin-top: 20px;
+      padding: 9px 22px;
+      border-radius: 30px;
+      border: none; background: #0F172A; color: white;
+      font-size: 13px; font-weight: 600; cursor: pointer;
+      font-family: inherit;
+      transition: transform 0.1s, background 0.15s;
+    }
+    .cta-btn:active { transform: scale(0.96); }
+    .cta-btn:hover { background: #1E293B; }
+    .entries { display: flex; flex-direction: column; gap: 10px; }
+    .entry {
+      background: rgba(255,255,255,0.95);
+      border-radius: 16px; overflow: hidden;
+      box-shadow: 0 1px 6px rgba(15,23,42,0.07);
+      display: flex;
+      animation: fadeIn 0.2s ease;
+    }
+    .entry-bar { width: 5px; flex-shrink: 0; }
+    .entry-body { padding: 13px 14px 13px 13px; flex: 1; min-width: 0; }
+    .entry-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .entry-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .entry-feeling { font-family: 'DM Serif Display', serif; font-size: 15px; }
+    .entry-tag {
+      font-size: 10.5px; padding: 2px 9px; border-radius: 10px;
+      font-weight: 600; flex-shrink: 0;
+    }
+    .entry-date { font-size: 10.5px; color: #94A3B8; margin-top: 3px; }
+    .entry-notes { margin: 8px 0 0; font-size: 13px; color: #475569; line-height: 1.5; white-space: pre-wrap; }
+    .entry-delete {
+      background: none; border: none; cursor: pointer;
+      color: #CBD5E1; font-size: 22px;
+      width: 32px; height: 32px; padding: 0;
+      flex-shrink: 0; line-height: 1; font-family: inherit;
+      display: flex; align-items: center; justify-content: center;
+      border-radius: 50%;
+      transition: background 0.15s, color 0.15s, transform 0.1s, width 0.15s, padding 0.15s;
+      white-space: nowrap;
+    }
+    .entry-delete:hover { background: #FEE2E2; color: #B91C1C; }
+    .entry-delete:active { transform: scale(0.9); }
+    .entry-delete.confirming {
+      background: #FEE2E2;
+      color: #B91C1C;
+      width: auto;
+      padding: 0 12px;
+      font-size: 12px;
+      font-weight: 700;
+      border-radius: 16px;
+      animation: shake 0.3s ease;
+    }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-2px); }
+      75% { transform: translateX(2px); }
+    }
+    .footer-note {
+      text-align: center; font-size: 11.5px; color: #CBD5E1;
+      margin: 14px 0 0; line-height: 1.5;
+    }
+
+    /* ── Install hint ─────────────────────────────────────── */
+    .install-hint {
+      margin: 14px 0 0;
+      background: rgba(255,255,255,0.7);
+      border: 1.5px dashed #CBD5E1;
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: 12px; color: #64748B;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .install-hint-close {
+      margin-left: auto; background: none; border: none;
+      color: #94A3B8; cursor: pointer; font-size: 18px;
+      padding: 2px 6px; font-family: inherit;
+      border-radius: 50%;
+      transition: background 0.15s;
+    }
+    .install-hint-close:hover { background: #E2E8F0; }
+
+    /* ── Small-screen tweaks (more wheel room) ────────────── */
+    @media (max-width: 480px) {
+      main { padding: 16px 10px 40px; }
+      .card { padding: 14px 6px 10px; }
+      header { padding: 12px 16px; }
+      .brand-title { font-size: 18px; }
+    }
+
+    /* ── Toast ────────────────────────────────────────────── */
+    .toast {
+      position: fixed; bottom: calc(28px + env(safe-area-inset-bottom)); left: 50%;
+      transform: translateX(-50%);
+      background: #0F172A; color: white;
+      padding: 9px 22px; border-radius: 50px;
+      font-size: 13px; font-weight: 600;
+      z-index: 999;
+      box-shadow: 0 4px 20px rgba(15,23,42,0.25);
+      animation: slideUp 0.2s ease;
+      white-space: nowrap;
+    }
+
+    /* ── Animations ───────────────────────────────────────── */
+    @keyframes slideUp {
+      from { opacity: 0; transform: translate(-50%, 12px); }
+      to   { opacity: 1; transform: translate(-50%, 0); }
+    }
+    .log-panel { animation-name: slideUpNoTrans; }
+    @keyframes slideUpNoTrans {
+      from { opacity: 0; transform: translateY(12px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div>
+      <div class="brand-title">Feelings Wheel</div>
+      <div class="brand-sub">Name what you're carrying</div>
+    </div>
+    <nav>
+      <button class="tab active" data-view="wheel">Wheel</button>
+      <button class="tab" data-view="history" id="journal-tab">Journal</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- WHEEL VIEW -->
+    <section id="wheel-view">
+      <p class="hint">Tap any segment to name your feeling</p>
+
+      <div class="card">
+        <svg id="wheel" viewBox="0 0 500 500" aria-label="Feelings wheel">
+          <defs>
+            <radialGradient id="bgGrad" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#F8FAFF" />
+              <stop offset="100%" stop-color="#EEF2FF" />
+            </radialGradient>
+          </defs>
+          <circle cx="250" cy="250" r="249" fill="url(#bgGrad)" />
+          <!-- segments + center will be injected by JS -->
+        </svg>
+
+        <div class="legend">
+          <div class="legend-item"><div class="legend-pill" style="background:#334155"></div>Core</div>
+          <div class="legend-item"><div class="legend-pill" style="background:#94A3B8"></div>Nuanced</div>
+          <div class="legend-item"><div class="legend-pill" style="background:#CBD5E1"></div>Specific</div>
+        </div>
+      </div>
+
+      <div class="hover-pill-wrap" id="hover-pill-wrap"></div>
+      <div id="log-panel-mount"></div>
+    </section>
+
+    <!-- JOURNAL VIEW -->
+    <section id="history-view" hidden>
+      <div class="journal-head">
+        <div class="journal-title">Your Journal</div>
+        <button class="export-btn" id="export-btn" hidden>↑ Export</button>
+      </div>
+      <div id="journal-mount"></div>
+    </section>
+
+    <!-- iOS install hint (shown only on iOS when not standalone) -->
+    <div class="install-hint" id="install-hint" hidden>
+      <span>📲</span>
+      <span><b>Tip:</b> Tap Share → Add to Home Screen to use this like an app.</span>
+      <button class="install-hint-close" id="install-hint-close">×</button>
+    </div>
+  </main>
+
+  <div id="toast-mount"></div>
+
+  <script>
+    // ════════════════════════════════════════════════════════════════
+    // Data
+    // ════════════════════════════════════════════════════════════════
+    const FEELINGS = [
+      // Order matches the Gloria Willcox / Gottman wheel, going clockwise
+      // from the top so "Mad" is centered at 12 o'clock.
+      { id:"mad", label:"Mad",
+        colors:["#C66565","#D88989","#EBB3B3"], textDark:"#7F1D1D",
+        secondary:[
+          { id:"hurt",     label:"Hurt",     tertiary:["Jealous"] },
+          { id:"hostile",  label:"Hostile",  tertiary:["Selfish"] },
+          { id:"angry",    label:"Angry",    tertiary:["Frustrated"] },
+          { id:"rage",     label:"Rage",     tertiary:["Furious"] },
+          { id:"hateful",  label:"Hateful",  tertiary:["Irritated"] },
+          { id:"critical", label:"Critical", tertiary:["Skeptical"] },
+        ]},
+      { id:"scared", label:"Scared",
+        colors:["#957DA8","#B09BC0","#CFC4D8"], textDark:"#4C1D6A",
+        secondary:[
+          { id:"rejected",   label:"Rejected",   tertiary:["Bewildered"] },
+          { id:"confused",   label:"Confused",   tertiary:["Discouraged"] },
+          { id:"helpless",   label:"Helpless",   tertiary:["Insignificant"] },
+          { id:"submissive", label:"Submissive", tertiary:["Weak"] },
+          { id:"insecure",   label:"Insecure",   tertiary:["Foolish"] },
+          { id:"anxious",    label:"Anxious",    tertiary:["Embarrassed"] },
+        ]},
+      { id:"joyful", label:"Joyful",
+        colors:["#E69870","#EDB497","#F4D2BA"], textDark:"#7C2D12",
+        secondary:[
+          { id:"excited",   label:"Excited",   tertiary:["Daring"] },
+          { id:"vibrant",   label:"Vibrant",   tertiary:["Fascinating"] },
+          { id:"energetic", label:"Energetic", tertiary:["Stimulating"] },
+          { id:"playful",   label:"Playful",   tertiary:["Amused"] },
+          { id:"creative",  label:"Creative",  tertiary:["Extravagant"] },
+          { id:"aware",     label:"Aware",     tertiary:["Delightful"] },
+        ]},
+      { id:"powerful", label:"Powerful",
+        colors:["#D9B040","#E5C788","#F2DCB0"], textDark:"#6B4500",
+        secondary:[
+          { id:"proud",       label:"Proud",       tertiary:["Cheerful"] },
+          { id:"respected",   label:"Respected",   tertiary:["Satisfied"] },
+          { id:"appreciated", label:"Appreciated", tertiary:["Valuable"] },
+          { id:"hopeful",     label:"Hopeful",     tertiary:["Worthwhile"] },
+          { id:"important",   label:"Important",   tertiary:["Intelligent"] },
+          { id:"faithful",    label:"Faithful",    tertiary:["Confident"] },
+        ]},
+      { id:"peaceful", label:"Peaceful",
+        colors:["#6B9999","#95B5B5","#BBD0D0"], textDark:"#1F4A4A",
+        secondary:[
+          { id:"nurturing",  label:"Nurturing",  tertiary:["Thankful"] },
+          { id:"trusting",   label:"Trusting",   tertiary:["Sentimental"] },
+          { id:"loving",     label:"Loving",     tertiary:["Serene"] },
+          { id:"intimate",   label:"Intimate",   tertiary:["Responsive"] },
+          { id:"thoughtful", label:"Thoughtful", tertiary:["Relaxed"] },
+          { id:"content",    label:"Content",    tertiary:["Pensive"] },
+        ]},
+      { id:"sad", label:"Sad",
+        colors:["#6F8AA0","#93A8BC","#BAC9D6"], textDark:"#1E3A5C",
+        secondary:[
+          { id:"sleepy",    label:"Sleepy",    tertiary:["Apathetic"] },
+          { id:"bored",     label:"Bored",     tertiary:["Inferior"] },
+          { id:"lonely",    label:"Lonely",    tertiary:["Inadequate"] },
+          { id:"depressed", label:"Depressed", tertiary:["Miserable"] },
+          { id:"ashamed",   label:"Ashamed",   tertiary:["Stupid"] },
+          { id:"guilty",    label:"Guilty",    tertiary:["Bashful"] },
+        ]},
+    ];
+
+    const NS = "http://www.w3.org/2000/svg";
+    const CX = 250, CY = 250;
+    // Ring radii — narrower core, deeper outer ring so longer tertiary words
+    // ("Insignificant", "Sentimental") fit comfortably.
+    const R = { i1:50, i2:106, m1:111, m2:168, o1:173, o2:247 };
+
+    // ════════════════════════════════════════════════════════════════
+    // State
+    // ════════════════════════════════════════════════════════════════
+    const STORAGE_KEY = "fw_v1_entries";
+    const state = {
+      view: "wheel",
+      hovered: null,    // {feeling, emotion, key}
+      selected: null,   // feeling label string
+      entries: [],
+    };
+
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) state.entries = JSON.parse(raw);
+    } catch (e) { state.entries = []; }
+
+    function persist() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.entries)); }
+      catch (e) { console.warn("Could not save:", e); }
+    }
+
+    // ════════════════════════════════════════════════════════════════
+    // Helpers
+    // ════════════════════════════════════════════════════════════════
+    function polar(r, deg) {
+      const rad = (deg - 90) * Math.PI / 180;
+      return [CX + r * Math.cos(rad), CY + r * Math.sin(rad)];
+    }
+    function arcPath(r1, r2, startDeg, endDeg, gap = 0.45) {
+      const s = startDeg + gap, e = endDeg - gap;
+      const [x1, y1] = polar(r2, s);
+      const [x2, y2] = polar(r2, e);
+      const [x3, y3] = polar(r1, e);
+      const [x4, y4] = polar(r1, s);
+      const lg = (e - s > 180) ? 1 : 0;
+      return `M${x1},${y1}A${r2},${r2},0,${lg},1,${x2},${y2}L${x3},${y3}A${r1},${r1},0,${lg},0,${x4},${y4}Z`;
+    }
+    function getEmotionFor(feeling) {
+      for (const f of FEELINGS) {
+        if (f.label === feeling) return f;
+        for (const s of f.secondary) {
+          if (s.label === feeling || s.tertiary.includes(feeling)) return f;
+        }
+      }
+      return null;
+    }
+    function getAccent(feeling) {
+      for (const f of FEELINGS) {
+        if (f.label === feeling) return f.colors[0];
+        for (const s of f.secondary) {
+          if (s.label === feeling) return f.colors[1];
+          if (s.tertiary.includes(feeling)) return f.colors[2];
+        }
+      }
+      return "#94A3B8";
+    }
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, c => ({
+        '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
+      }[c]));
+    }
+
+    // ════════════════════════════════════════════════════════════════
+    // Build wheel (once)
+    // ════════════════════════════════════════════════════════════════
+    function buildWheel() {
+      const svg = document.getElementById("wheel");
+
+      FEELINGS.forEach((em, ei) => {
+        // Offset by -30° so the first core (Mad) is centered at the top.
+        const cs = ei * 60 - 30;
+
+        // Core segment (60°)
+        const cKey = `c${ei}`;
+        addSegment(svg, {
+          key: cKey,
+          path: arcPath(R.i1, R.i2, cs, cs + 60),
+          fill: em.colors[0], feeling: em.label, emotionId: em.id,
+          textDark: em.textDark,
+        });
+        addText(svg, {
+          midR: (R.i1 + R.i2) / 2, midA: cs + 30,
+          text: em.label, size: 11, fill: em.textDark, key: cKey,
+        });
+
+        // 6 secondaries × 10° each, paired 1:1 with one tertiary in the outer ring.
+        em.secondary.forEach((sec, si) => {
+          const ss = cs + si * 10;
+          const mid = ss + 5; // midpoint of this 10° slice
+
+          // Secondary (middle ring)
+          const sKey = `s${ei}${si}`;
+          addSegment(svg, {
+            key: sKey,
+            path: arcPath(R.m1, R.m2, ss, ss + 10),
+            fill: em.colors[1], feeling: sec.label, emotionId: em.id,
+            textDark: em.textDark,
+          });
+          addText(svg, {
+            midR: (R.m1 + R.m2) / 2, midA: mid,
+            text: sec.label, size: 7.5, fill: em.textDark, key: sKey,
+          });
+
+          // Tertiary (outer ring) — single one, same angular slice
+          const tert = sec.tertiary[0];
+          if (tert) {
+            const tKey = `t${ei}${si}`;
+            addSegment(svg, {
+              key: tKey,
+              path: arcPath(R.o1, R.o2, ss, ss + 10),
+              fill: em.colors[2], feeling: tert, emotionId: em.id,
+              textDark: em.textDark,
+            });
+            // Most outer words fit; only "Insignificant" (13 chars) is borderline.
+            const display = tert.length > 12 ? tert.slice(0, 11) + "…" : tert;
+            addText(svg, {
+              midR: (R.o1 + R.o2) / 2, midA: mid,
+              text: display, size: 6.5, fill: em.textDark, key: tKey,
+            });
+          }
+        });
+      });
+
+      // Center circle (added last so it sits on top)
+      const center = document.createElementNS(NS, "circle");
+      center.setAttribute("cx", CX);
+      center.setAttribute("cy", CY);
+      center.setAttribute("r", 52);
+      center.setAttribute("fill", "#E2E8F0");
+      center.setAttribute("stroke", "white");
+      center.setAttribute("stroke-width", "3");
+      center.setAttribute("id", "center-circle");
+      center.style.transition = "fill 0.25s ease";
+      svg.appendChild(center);
+
+      // Center text (two lines by default)
+      const t1 = document.createElementNS(NS, "text");
+      t1.setAttribute("x", CX); t1.setAttribute("y", CY - 7);
+      t1.setAttribute("text-anchor", "middle");
+      t1.setAttribute("font-size", "10");
+      t1.setAttribute("font-weight", "600");
+      t1.setAttribute("fill", "#94A3B8");
+      t1.setAttribute("id", "center-line1");
+      t1.style.pointerEvents = "none";
+      t1.style.userSelect = "none";
+      t1.textContent = "How do";
+      svg.appendChild(t1);
+
+      const t2 = document.createElementNS(NS, "text");
+      t2.setAttribute("x", CX); t2.setAttribute("y", CY + 7);
+      t2.setAttribute("text-anchor", "middle");
+      t2.setAttribute("font-size", "10");
+      t2.setAttribute("font-weight", "600");
+      t2.setAttribute("fill", "#94A3B8");
+      t2.setAttribute("id", "center-line2");
+      t2.style.pointerEvents = "none";
+      t2.style.userSelect = "none";
+      t2.textContent = "you feel?";
+      svg.appendChild(t2);
+    }
+
+    function addSegment(svg, { key, path, fill, feeling, emotionId, textDark }) {
+      const p = document.createElementNS(NS, "path");
+      p.setAttribute("d", path);
+      p.setAttribute("fill", fill);
+      p.setAttribute("stroke", "white");
+      p.setAttribute("stroke-width", "1.5");
+      p.setAttribute("stroke-linejoin", "round");
+      p.setAttribute("opacity", "0.78");
+      p.setAttribute("role", "button");
+      p.setAttribute("aria-label", `Feeling: ${feeling}`);
+      p.classList.add("seg");
+      p.dataset.key = key;
+      p.dataset.feeling = feeling;
+      p.dataset.emotionId = emotionId;
+      p.dataset.textDark = textDark;
+      // Native tooltip on long hover (and useful for truncated outer labels)
+      const title = document.createElementNS(NS, "title");
+      title.textContent = feeling;
+      p.appendChild(title);
+      svg.appendChild(p);
+    }
+
+    function addText(svg, { midR, midA, text, size, fill, key }) {
+      const [x, y] = polar(midR, midA);
+      const flip = midA > 180 && midA < 360;
+      const rot = (midA - 90) + (flip ? 180 : 0);
+      const t = document.createElementNS(NS, "text");
+      t.setAttribute("x", x); t.setAttribute("y", y);
+      t.setAttribute("text-anchor", "middle");
+      t.setAttribute("dominant-baseline", "middle");
+      t.setAttribute("font-size", size);
+      t.setAttribute("fill", fill);
+      t.setAttribute("transform", `rotate(${rot},${x},${y})`);
+      t.classList.add("seg-text");
+      if (key) t.dataset.key = key;
+      t.textContent = text;
+      svg.appendChild(t);
+    }
+
+    // ════════════════════════════════════════════════════════════════
+    // Wheel interactions
+    // ════════════════════════════════════════════════════════════════
+    function updateWheelVisuals() {
+      const segs = document.querySelectorAll(".seg");
+      segs.forEach(s => {
+        const isHov = state.hovered?.key === s.dataset.key;
+        const isSel = state.selected === s.dataset.feeling;
+        if (isSel) {
+          s.setAttribute("opacity", "1");
+          s.setAttribute("stroke", s.dataset.textDark);
+          s.setAttribute("stroke-width", "3");
+        } else if (isHov) {
+          s.setAttribute("opacity", "0.95");
+          s.setAttribute("stroke", "white");
+          s.setAttribute("stroke-width", "2.5");
+        } else {
+          s.setAttribute("opacity", "0.78");
+          s.setAttribute("stroke", "white");
+          s.setAttribute("stroke-width", "1.5");
+        }
+      });
+      // Lift selected segment to top (just before center) so its dark stroke isn't clipped
+      if (state.selected) liftSelectedToTop();
+      updateCenter();
+      updateHoverPill();
+    }
+
+    function liftSelectedToTop() {
+      const svg = document.getElementById("wheel");
+      const center = document.getElementById("center-circle");
+      const selPath = svg.querySelector(`.seg[data-feeling="${cssEscape(state.selected)}"]`);
+      if (!selPath || !center) return;
+      const selText = svg.querySelector(`text.seg-text[data-key="${selPath.dataset.key}"]`);
+      // Insert path first, then text right after - so text paints over path
+      svg.insertBefore(selPath, center);
+      if (selText) svg.insertBefore(selText, center);
+    }
+
+    function cssEscape(s) {
+      // Minimal CSS attribute-value escape for use in querySelector
+      return String(s).replace(/(["\\])/g, "\\$1");
+    }
+
+    function updateCenter() {
+      const center = document.getElementById("center-circle");
+      const t1 = document.getElementById("center-line1");
+      const t2 = document.getElementById("center-line2");
+
+      const label = state.hovered?.feeling || state.selected || null;
+      const emId = state.hovered?.emotionId || (state.selected ? getEmotionFor(state.selected)?.id : null);
+      const em = emId ? FEELINGS.find(f => f.id === emId) : null;
+
+      center.setAttribute("fill", em ? em.colors[0] : "#E2E8F0");
+
+      if (label) {
+        t1.textContent = label;
+        t1.setAttribute("y", CY);
+        t1.setAttribute("fill", "white");
+        // 3-tier font sizing for best fit
+        const fs = label.length <= 8 ? 11 : label.length <= 11 ? 9.5 : 8.5;
+        t1.setAttribute("font-size", fs);
+        t1.setAttribute("font-weight", "700");
+        t2.textContent = "";
+      } else {
+        t1.textContent = "How do";
+        t1.setAttribute("y", CY - 7);
+        t1.setAttribute("fill", "#94A3B8");
+        t1.setAttribute("font-size", "10");
+        t1.setAttribute("font-weight", "600");
+        t2.textContent = "you feel?";
+      }
+    }
+
+    function updateHoverPill() {
+      const mount = document.getElementById("hover-pill-wrap");
+      if (state.hovered && !state.selected) {
+        const em = FEELINGS.find(f => f.id === state.hovered.emotionId);
+        const color = em.colors[0];
+        mount.innerHTML = `<span class="hover-pill" style="background:${color};box-shadow:0 2px 8px ${color}55">${escapeHtml(state.hovered.feeling)}</span>`;
+      } else {
+        mount.innerHTML = "";
+      }
+    }
+
+    // ════════════════════════════════════════════════════════════════
+    // Log panel
+    // ════════════════════════════════════════════════════════════════
+    function renderLogPanel() {
+      const mount = document.getElementById("log-panel-mount");
+      if (!state.selected) { mount.innerHTML = ""; return; }
+
+      const feeling = state.selected;
+      const parent = getEmotionFor(feeling);
+      const color = getAccent(feeling);
+      const isCore = parent?.label === feeling;
+
+      mount.innerHTML = `
+        <div class="log-panel" style="border-top:4px solid ${color}">
+          <div class="log-head">
+            <div>
+              <div class="log-label">You're feeling</div>
+              <div class="log-feeling" style="color:${color}">${escapeHtml(feeling)}</div>
+              ${!isCore && parent ? `
+                <div class="log-family">
+                  <span class="family-dot" style="background:${parent.colors[0]}"></span>
+                  ${escapeHtml(parent.label)} family
+                </div>
+              ` : ""}
+            </div>
+            <button class="close-btn" id="log-close">×</button>
+          </div>
+          <textarea id="log-notes" rows="3"
+            placeholder="What's going on? Add context, triggers, thoughts… (optional)"></textarea>
+          <button class="save-btn" id="log-save"
+            style="background:${color};box-shadow:0 4px 14px ${color}44">
+            Log this feeling →
+          </button>
+        </div>
+      `;
+
+      document.getElementById("log-close").addEventListener("click", () => {
+        state.selected = null;
+        renderLogPanel();
+        updateWheelVisuals();
+      });
+      document.getElementById("log-save").addEventListener("click", saveCurrent);
+      const ta = document.getElementById("log-notes");
+      ta.addEventListener("focus", () => ta.style.borderColor = color);
+      ta.addEventListener("blur",  () => ta.style.borderColor = "#E2E8F0");
+      // Scroll panel into view on mobile
+      setTimeout(() => mount.scrollIntoView({ behavior: "smooth", block: "nearest" }), 50);
+    }
+
+    function saveCurrent() {
+      if (!state.selected) return;
+      const notes = document.getElementById("log-notes")?.value.trim() || "";
+      const parent = getEmotionFor(state.selected);
+      const entry = {
+        id: Date.now(),
+        feeling: state.selected,
+        emotion: parent?.label || state.selected,
+        notes,
+        ts: new Date().toISOString(),
+      };
+      state.entries = [entry, ...state.entries];
+      persist();
+      state.selected = null;
+      renderLogPanel();
+      updateWheelVisuals();
+      updateJournalTabCount();
+      showToast("Feeling logged ✓");
+    }
+
+    function selectFeeling(feeling) {
+      if (state.selected === feeling) {
+        // Tapping the same feeling again - keep the panel intact (don't wipe notes)
+        state.hovered = null;
+        updateWheelVisuals();
+        return;
+      }
+      state.selected = feeling;
+      state.hovered = null;
+      renderLogPanel();
+      updateWheelVisuals();
+    }
+
+    // ════════════════════════════════════════════════════════════════
+    // Journal
+    // ════════════════════════════════════════════════════════════════
+    function renderJournal() {
+      const mount = document.getElementById("journal-mount");
+      const exportBtn = document.getElementById("export-btn");
+
+      if (state.entries.length === 0) {
+        exportBtn.hidden = true;
+        mount.innerHTML = `
+          <div class="empty">
+            <div class="empty-icon">🌀</div>
+            <div class="empty-title">Nothing logged yet</div>
+            <div class="empty-sub">Tap the Wheel tab and select a feeling<br/>to start your emotional journal.</div>
+            <button class="cta-btn" id="empty-cta">Go to Wheel →</button>
+          </div>
+        `;
+        document.getElementById("empty-cta").addEventListener("click", () => setView("wheel"));
+        return;
+      }
+
+      exportBtn.hidden = false;
+      const cards = state.entries.map(entry => {
+        const parent = FEELINGS.find(f => f.label === entry.emotion);
+        const accent = parent ? parent.colors[0] : "#94A3B8";
+        const light  = parent ? parent.colors[2] : "#F8FAFC";
+        const showTag = entry.emotion !== entry.feeling;
+        const date = new Date(entry.ts).toLocaleDateString("en-US", {
+          weekday: "short", month: "short", day: "numeric",
+          hour: "2-digit", minute: "2-digit",
+        });
+        return `
+          <div class="entry" data-id="${entry.id}">
+            <div class="entry-bar" style="background:${accent}"></div>
+            <div class="entry-body">
+              <div class="entry-row">
+                <div style="min-width:0">
+                  <div class="entry-head">
+                    <span class="entry-feeling">${escapeHtml(entry.feeling)}</span>
+                    ${showTag ? `<span class="entry-tag" style="background:${light};color:${accent}">${escapeHtml(entry.emotion)}</span>` : ""}
+                  </div>
+                  <div class="entry-date">${date}</div>
+                  ${entry.notes ? `<p class="entry-notes">${escapeHtml(entry.notes)}</p>` : ""}
+                </div>
+                <button class="entry-delete" data-delete="${entry.id}" aria-label="Delete entry">×</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      mount.innerHTML = `
+        <div class="entries">${cards}</div>
+        <p class="footer-note">
+          Use Export to share to Apple Notes, copy to clipboard,<br/>
+          or send anywhere.
+        </p>
+      `;
+
+      mount.querySelectorAll("[data-delete]").forEach(btn => {
+        btn.addEventListener("click", () => handleDeleteClick(btn));
+      });
+    }
+
+    // ── Delete with inline "tap to confirm" (works in sandboxed iframes, no
+    //    native confirm() dialog needed)
+    let pendingDeleteId = null;
+    let pendingDeleteTimer = null;
+
+    function handleDeleteClick(btn) {
+      const id = Number(btn.dataset.delete);
+
+      // Second tap on the same button → actually delete
+      if (pendingDeleteId === id) {
+        clearTimeout(pendingDeleteTimer);
+        pendingDeleteId = null;
+        state.entries = state.entries.filter(e => e.id !== id);
+        persist();
+        renderJournal();
+        updateJournalTabCount();
+        showToast("Entry deleted");
+        return;
+      }
+
+      // Reset any other pending button
+      if (pendingDeleteId !== null) {
+        const prev = document.querySelector(`[data-delete="${pendingDeleteId}"]`);
+        if (prev) resetDeleteBtn(prev);
+        clearTimeout(pendingDeleteTimer);
+      }
+
+      // Arm this button
+      pendingDeleteId = id;
+      btn.textContent = "Tap to confirm";
+      btn.classList.add("confirming");
+      btn.setAttribute("aria-label", "Tap again to confirm delete");
+
+      pendingDeleteTimer = setTimeout(() => {
+        if (pendingDeleteId === id) {
+          resetDeleteBtn(btn);
+          pendingDeleteId = null;
+        }
+      }, 3000);
+    }
+
+    function resetDeleteBtn(btn) {
+      btn.textContent = "×";
+      btn.classList.remove("confirming");
+      btn.setAttribute("aria-label", "Delete entry");
+    }
+
+    function updateJournalTabCount() {
+      const tab = document.getElementById("journal-tab");
+      tab.textContent = state.entries.length
+        ? `Journal · ${state.entries.length}`
+        : "Journal";
+    }
+
+    function doExport() {
+      if (!state.entries.length) return;
+      const lines = state.entries.map(e => {
+        const d = new Date(e.ts).toLocaleString("en-US", {
+          month: "short", day: "numeric", year: "numeric",
+          hour: "2-digit", minute: "2-digit",
+        });
+        const tag = e.emotion !== e.feeling ? ` · ${e.emotion}` : "";
+        return `${d}\n${e.feeling}${tag}${e.notes ? `\n${e.notes}` : ""}`;
+      }).join("\n\n---\n\n");
+      const txt = `Feelings Journal\n${"─".repeat(24)}\n\n${lines}`;
+
+      if (navigator.share) {
+        navigator.share({ title: "Feelings Journal", text: txt }).catch(() => {});
+      } else if (navigator.clipboard) {
+        navigator.clipboard.writeText(txt).then(() => showToast("Copied to clipboard!"));
+      } else {
+        // Last-resort fallback
+        const ta = document.createElement("textarea");
+        ta.value = txt;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+        showToast("Copied to clipboard!");
+      }
+    }
+
+    // ════════════════════════════════════════════════════════════════
+    // Views & toast
+    // ════════════════════════════════════════════════════════════════
+    function setView(view) {
+      state.view = view;
+      document.querySelectorAll(".tab").forEach(t => {
+        t.classList.toggle("active", t.dataset.view === view);
+      });
+      document.getElementById("wheel-view").hidden = view !== "wheel";
+      document.getElementById("history-view").hidden = view !== "history";
+      if (view === "history") renderJournal();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const mount = document.getElementById("toast-mount");
+      mount.innerHTML = `<div class="toast">${escapeHtml(msg)}</div>`;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => mount.innerHTML = "", 2600);
+    }
+
+    // ════════════════════════════════════════════════════════════════
+    // Wire up events
+    // ════════════════════════════════════════════════════════════════
+    function setupEvents() {
+      // Tab nav
+      document.querySelectorAll(".tab").forEach(t => {
+        t.addEventListener("click", () => setView(t.dataset.view));
+      });
+
+      // Wheel events (delegation)
+      const svg = document.getElementById("wheel");
+      const hasHover = window.matchMedia("(hover: hover)").matches;
+
+      // Hover (desktop/cursor only — skip on touch to avoid sticky hover state)
+      if (hasHover) {
+        svg.addEventListener("mouseover", (e) => {
+          const seg = e.target.closest(".seg");
+          if (!seg) return;
+          state.hovered = {
+            key: seg.dataset.key,
+            feeling: seg.dataset.feeling,
+            emotionId: seg.dataset.emotionId,
+          };
+          updateWheelVisuals();
+        });
+        svg.addEventListener("mouseout", (e) => {
+          const seg = e.target.closest(".seg");
+          if (!seg) return;
+          const to = e.relatedTarget;
+          if (!to || !svg.contains(to)) {
+            state.hovered = null;
+            updateWheelVisuals();
+          }
+        });
+      }
+
+      // Click / tap (selection) — works on all devices
+      svg.addEventListener("click", (e) => {
+        const seg = e.target.closest(".seg");
+        if (!seg) return;
+        selectFeeling(seg.dataset.feeling);
+      });
+
+      // Export
+      document.getElementById("export-btn").addEventListener("click", doExport);
+
+      // iOS install hint
+      maybeShowInstallHint();
+      document.getElementById("install-hint-close").addEventListener("click", () => {
+        document.getElementById("install-hint").hidden = true;
+        try { localStorage.setItem("fw_install_dismissed", "1"); } catch(e){}
+      });
+    }
+
+    function maybeShowInstallHint() {
+      // Show on iOS Safari when not already running standalone
+      const isIos = /iPad|iPhone|iPod/.test(navigator.userAgent);
+      const isStandalone = window.navigator.standalone === true
+        || window.matchMedia("(display-mode: standalone)").matches;
+      let dismissed = false;
+      try { dismissed = localStorage.getItem("fw_install_dismissed") === "1"; } catch(e){}
+      if (isIos && !isStandalone && !dismissed) {
+        document.getElementById("install-hint").hidden = false;
+      }
+    }
+
+    // ════════════════════════════════════════════════════════════════
+    // Init
+    // ════════════════════════════════════════════════════════════════
+    buildWheel();
+    setupEvents();
+    updateJournalTabCount();
+
+    // Register service worker
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("service-worker.js").catch(err => {
+          console.warn("SW registration failed:", err);
+        });
+      });
+    }
+  </script>
+</body>
+</html>
